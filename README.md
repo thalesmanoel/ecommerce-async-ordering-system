@@ -58,7 +58,7 @@ O projeto busca proporcionar experiência prática com:
 | TypeScript | Linguagem principal |
 | NestJS | Framework dos microsserviços |
 | PostgreSQL | Banco de dados relacional |
-| Prisma ORM | Acesso e gerenciamento dos dados |
+| TypeORM | Acesso e gerenciamento dos dados |
 | RabbitMQ | Message Broker |
 | AMQP | Protocolo de comunicação com RabbitMQ |
 | Docker | Containerização |
@@ -383,7 +383,7 @@ Regras:
 - O compartilhamento de informações ocorre por contratos e eventos.
 - As operações locais devem utilizar transações quando necessário.
 
-O Prisma será utilizado como ORM.
+O TypeORM será utilizado como ORM, com entidades, migrations e transações locais independentes por serviço.
 
 ---
 
@@ -671,6 +671,54 @@ A interface permite acompanhar:
 - Taxa de publicação e consumo.
 
 ### 9.8. API Gateway
+
+O Gateway possui uma base HTTP executável em `apps/api-gateway`. Nesta etapa,
+ele inicializa sem depender de PostgreSQL ou RabbitMQ. O encaminhamento para
+os serviços será adicionado conforme eles forem implementados.
+
+Na estrutura atual, as dependências e os scripts ficam no `package.json` raiz,
+com lockfile npm. O pnpm Workspaces descrito no roadmap ainda está pendente.
+Para executar o Gateway agora, a partir da raiz:
+
+```bash
+npm install
+npm run start:gateway
+```
+
+Configure `GATEWAY_HTTP_PORT` no `.env` (padrão: `3000`). Valores fora de
+`1–65535` ou que não sejam inteiros impedem a inicialização.
+
+Rotas disponíveis:
+
+| Rota | Finalidade |
+|---|---|
+| `GET /health` | Retorna `{"status":"ok","service":"api-gateway"}` |
+| `GET /api/docs` | Interface Swagger |
+| `GET /api/docs-json` | Documento OpenAPI |
+
+O endpoint `/health` verifica apenas se o processo HTTP está respondendo;
+não verifica a disponibilidade dos outros serviços.
+
+Cada resposta recebe `x-correlation-id`. Um identificador enviado pelo cliente
+é preservado quando contém de 1 a 128 caracteres alfanuméricos, `_` ou `-`;
+caso contrário, um UUID é gerado. O identificador também fica disponível nos
+headers da requisição para futuro encaminhamento aos serviços.
+
+A validação global transforma os DTOs e rejeita campos não declarados. Os
+endpoints de negócio, incluindo `/orders`, ainda não estão implementados.
+O Gateway utiliza TypeScript strict e logs JSON do NestJS.
+
+Verificações desta aplicação:
+
+```bash
+npm run typecheck:gateway
+npm run build:gateway
+npm run test:gateway
+```
+
+Os testes cobrem configuração de porta e requisições HTTP reais para saúde,
+Swagger, correlação e validação de DTOs. O controller usado para testar
+validação existe somente no módulo de testes.
 
 A porta deverá ser configurada por variável de ambiente.
 

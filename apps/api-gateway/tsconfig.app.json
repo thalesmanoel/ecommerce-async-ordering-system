@@ -1,9 +1,14 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true,
+    "strictBindCallApply": true,
+    "incremental": false,
     "declaration": false,
+    "rootDir": "src",
     "outDir": "../../dist/apps/api-gateway"
   },
-  "include": ["src/**/*", "../../libs/**/*"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "**/*.spec.ts"]
 }
